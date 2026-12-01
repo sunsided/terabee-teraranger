@@ -1,0 +1,27 @@
+[package]
+name = "teraranger-evo"
+version = "0.1.0"
+edition = "2024"
+description = "no_std drivers for the Terabee TeraRanger Evo Mini and Evo 64px time-of-flight sensors"
+license = "MIT OR Apache-2.0"
+exclude = ["docs/datasheets"]
+keywords = ["teraranger", "terabee", "tof", "embedded", "no-std"]
+categories = ["embedded", "hardware-support", "no-std"]
+
+[dependencies]
+embedded-hal = "1.0.0"
+embedded-io = "0.7.1"
+
+[dev-dependencies]
+embedded-io-adapters = { version = "0.7.0", features = ["std"] }
+ratatui = "0.30.2"
+serialport = "4.10.1"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_docs_in_private_items = "warn"
+mod_module_files = "deny"
