@@ -56,7 +56,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, now: Instant) {
 /// Geometry of one bar.
 #[derive(Clone, Copy)]
 struct Track {
-    /// Number of cells. At least 2.
+    /// Number of cells. At least 10, because `draw()` clamps it.
     width: usize,
     /// Distance at the last cell, in millimeters. Not zero.
     max_mm: u16,
@@ -106,6 +106,7 @@ fn track_cells(
 ) -> Vec<Span<'static>> {
     let marker = match reading {
         Some(Reading::Distance(mm)) => Some((track.cell_of(mm), '█', color)),
+        // The `▶` marker takes the last cell on purpose: `cell_of(max_mm)` maps there too.
         Some(Reading::TooFar) => Some((track.width.saturating_sub(1), '▶', Color::DarkGray)),
         Some(Reading::TooClose) => Some((0, '◀', Color::Red)),
         Some(Reading::Invalid) | None => None,
