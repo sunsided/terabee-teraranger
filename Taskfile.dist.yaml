@@ -1,0 +1,131 @@
+# https://taskfile.dev
+version: '3'
+
+vars:
+  # Serial port of the sensor for the run tasks. Override: task tui PORT=/dev/ttyACM1
+  PORT: '{{ .PORT | default "/dev/ttyACM0" }}'
+  # Bare-metal target that proves the library builds without std.
+  EMBEDDED_TARGET: thumbv7em-none-eabihf
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list --sort=none
+    silent: true
+
+  fmt:
+    desc: Format all Rust sources
+    aliases: [format]
+    preconditions: &cargo
+      - sh: command -v cargo
+        msg: "cargo not found — install Rust from https://rustup.rs/"
+    cmds:
+      - cargo fmt --all
+
+  fmt:check:
+    desc: Check formatting without modifying files
+    preconditions: *cargo
+    cmds:
+      - cargo fmt --all -- --check
+
+  lint:
+    desc: Run pedantic clippy on all targets (warnings as errors)
+    preconditions: *cargo
+    cmds:
+      - cargo clippy --all-targets -- -D warnings
+
+  lint:fix:
+    desc: Auto-fix clippy lints, then format
+    aliases: [fix]
+    preconditions: *cargo
+    cmds:
+      - cargo clippy --all-targets --fix --allow-dirty --allow-staged
+      - task: fmt
+
+  check:
+    desc: Type-check all targets and check formatting
+    preconditions: *cargo
+    cmds:
+      - cargo check --all-targets
+      - task: fmt:check
+
+  build:
+    desc: Build the library and the examples (debug)
+    preconditions: *cargo
+    cmds:
+      - cargo build --all-targets
+
+  build:embedded:
+    desc: Build the library for {{.EMBEDDED_TARGET}} to prove it is no_std
+    preconditions:
+      - sh: command -v cargo
+        msg: "cargo not found — install Rust from https://rustup.rs/"
+      - sh: rustup target list --installed | grep -qx {{.EMBEDDED_TARGET}}
+        msg: "target missing — rustup target add {{.EMBEDDED_TARGET}}"
+    cmds:
+      - cargo build --lib --target {{.EMBEDDED_TARGET}}
+
+  test:
+    desc: Run unit tests and doctests
+    preconditions: *cargo
+    cmds:
+      - cargo test {{.CLI_ARGS}}
+
+  docs:
+    desc: Build rustdoc, private items included (warnings as errors)
+    aliases: [doc]
+    preconditions: *cargo
+    env:
+      RUSTDOCFLAGS: -D warnings
+    cmds:
+      - cargo doc --no-deps --document-private-items
+
+  docs:open:
+    desc: Build and open rustdoc in the browser
+    preconditions: *cargo
+    cmds:
+      - cargo doc --no-deps --document-private-items --open
+
+  run:
+    desc: Print Evo Mini frames from PORT (default /dev/ttyACM0)
+    deps: [port:check]
+    cmds:
+      - cargo run --example evo_mini -- {{.PORT}}
+
+  tui:
+    desc: Start the Evo Mini terminal UI on PORT (default /dev/ttyACM0)
+    deps: [port:check]
+    interactive: true
+    cmds:
+      - cargo run --example evo_mini_tui -- {{.PORT}}
+
+  run:64px:
+    desc: Print Evo 64px frames from PORT (default /dev/ttyACM0)
+    deps: [port:check]
+    cmds:
+      - cargo run --example evo_64px -- {{.PORT}}
+
+  port:check:
+    internal: true
+    preconditions:
+      - sh: test -e {{.PORT}}
+        msg: "{{.PORT}} not found — connect the sensor or set PORT=..."
+      - sh: test -r {{.PORT}} -a -w {{.PORT}}
+        msg: "no access to {{.PORT}} — see 'Serial port access on Linux' in README.md"
+
+  ci:
+    desc: Run the CI sequence (format check, lint, tests, docs, no_std build)
+    cmds:
+      - task: fmt:check
+      - task: lint
+      - task: test
+      - task: docs
+      - task: build:embedded
+
+  clean:
+    desc: Remove build artifacts
+    status:
+      - test ! -d target
+    cmds:
+      - cargo clean
