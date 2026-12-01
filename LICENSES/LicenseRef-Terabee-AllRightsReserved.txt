@@ -1,0 +1,6 @@
+Copyright (c) Terabee, 90 Rue Henri Fabre, 01630 Saint-Genis-Pouilly, France.
+All rights reserved.
+
+These documents are Terabee's datasheets and user manuals. They are included in
+this repository as a reference only. They are not covered by the license of
+this repository (MIT OR Apache-2.0) and are excluded from the published crate.

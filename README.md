@@ -122,6 +122,21 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=tty
 
 ## License
 
-The code is licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at
-your option. The documents in [`docs/datasheets/`](docs/datasheets/) are Terabee's copyright
-and are excluded from this license.
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/sunsided/terabee-teraranger/blob/main/LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](https://github.com/sunsided/terabee-teraranger/blob/main/LICENSE-MIT))
+
+at your option.
+
+The code in [`examples/`](https://github.com/sunsided/terabee-teraranger/tree/main/examples) is
+dedicated to the public domain under [CC0-1.0](https://github.com/sunsided/terabee-teraranger/blob/main/LICENSES/CC0-1.0.txt):
+copy it into anything. The documents in
+[`docs/datasheets/`](https://github.com/sunsided/terabee-teraranger/tree/main/docs/datasheets)
+are Terabee's copyright and are not covered by this license.
+[`REUSE.toml`](https://github.com/sunsided/terabee-teraranger/blob/main/REUSE.toml) records
+the license of every file.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion
+in this work by you, as defined in the Apache-2.0 license, shall be dual licensed as above,
+without any additional terms or conditions.
