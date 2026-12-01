@@ -9,6 +9,10 @@ exclude = ["docs/datasheets/", "*.pdf"]
 keywords = ["teraranger", "terabee", "tof", "embedded", "no-std"]
 categories = ["embedded", "hardware-support", "no-std"]
 
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--html-in-header", "docs/mermaid.html"]
+
 [dependencies]
 embedded-hal = "1.0.0"
 embedded-io = "0.7.1"
