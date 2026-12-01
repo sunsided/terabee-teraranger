@@ -89,7 +89,11 @@ impl PixelMode {
 
     /// Returns the frame length in bytes: header, 2 bytes per pixel, CRC-8.
     const fn frame_len(self) -> usize {
-        2 * self.pixel_count() + 2
+        match self {
+            Self::Single => 4,
+            Self::Dual => 6,
+            Self::Quad => 10,
+        }
     }
 
     /// Returns the command that selects this mode.
@@ -189,7 +193,8 @@ impl Frame {
     /// (Evo Mini user manual, figure 15).
     #[must_use]
     pub fn readings(&self) -> &[Reading] {
-        &self.readings[..self.len]
+        // `len <= MAX_PIXELS` by construction in decode(), so `get` never fails.
+        self.readings.get(..self.len).unwrap_or_default()
     }
 }
 
@@ -290,20 +295,16 @@ fn decode(bytes: &[u8]) -> Option<Frame> {
         return None;
     }
 
-    let mut frame = Frame {
-        readings: [Reading::Invalid; MAX_PIXELS],
-        len: 0,
-    };
-    for (slot, pair) in frame
-        .readings
-        .iter_mut()
-        .zip(body.get(1..)?.as_chunks::<2>().0)
-    {
-        *slot = Reading::from_raw(u16::from_be_bytes([pair[0], pair[1]]), TOO_FAR);
-        frame.len += 1;
+    let pairs = body.get(1..)?.as_chunks::<2>().0;
+    let mut readings = [Reading::Invalid; MAX_PIXELS];
+    for (slot, &pair) in readings.iter_mut().zip(pairs) {
+        *slot = Reading::from_raw(u16::from_be_bytes(pair), TOO_FAR);
     }
 
-    Some(frame)
+    Some(Frame {
+        readings,
+        len: pairs.len().min(MAX_PIXELS),
+    })
 }
 
 #[cfg(test)]

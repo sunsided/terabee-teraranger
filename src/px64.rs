@@ -334,9 +334,9 @@ mod tests {
         bytes.resize(FULL_FRAME_LEN - CRC_LEN - 1, 0x80);
         let crc = crc32_mpeg2(&bytes);
         bytes.extend(
-            (0..CRC_LEN)
-                .rev()
-                .map(|i| u8::try_from((crc >> (4 * i)) & 0x0F).expect("nibble fits u8")),
+            crc.to_be_bytes()
+                .into_iter()
+                .flat_map(|byte| [byte >> 4, byte & 0x0F]),
         );
         bytes.push(b'\n');
         bytes
