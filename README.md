@@ -14,65 +14,22 @@
 infrared time-of-flight distance sensors. The crate is `teraranger-evo`; see
 [Rust driver](#rust-driver-teraranger-evo).
 
-The project started as the identification of an unknown USB device.
+The project started as the identification of an unknown USB device; see
+[Identifying the sensor](#identifying-the-sensor).
 
 <!-- START doctoc generated TOC please keep comment here to allow auto update -->
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
-- [Identifying the sensor](#identifying-the-sensor)
-  - [How it was identified](#how-it-was-identified)
 - [About the sensor](#about-the-sensor)
 - [Rust driver: `teraranger-evo`](#rust-driver-teraranger-evo)
   - [Examples](#examples)
   - [Interfaces and direct connection](#interfaces-and-direct-connection)
   - [Serial port access on Linux](#serial-port-access-on-linux)
+- [Identifying the sensor](#identifying-the-sensor)
+  - [How it was identified](#how-it-was-identified)
 - [License](#license)
 
 <!-- END doctoc -->
-
-## Identifying the sensor
-
-The device is a **Terabee TeraRanger Evo Mini**, an infrared time-of-flight
-distance sensor, connected through its USB backboard.
-
-| Field                     | Value                                   |
-|---------------------------|-----------------------------------------|
-| USB VID:PID               | `0483:5740` (STMicroelectronics generic Virtual COM Port) |
-| Manufacturer              | Terabee                                 |
-| Product                   | TeraRanger Evo Mini                     |
-| Serial number             | `3588379A3437`                          |
-| Firmware (`bcdDevice`)    | 2.00                                    |
-| USB speed / max power     | Full speed, 100 mA                      |
-| Interface                 | USB CDC-ACM (virtual serial port)       |
-| Device node               | `/dev/ttyACM0`                          |
-
-The VID:PID alone does not identify the product: `0483:5740` is ST's stock ID
-for STM32 USB CDC devices and is shared by many products. The USB string
-descriptors name the actual device.
-
-### How it was identified
-
-1. Compare `lsusb` output before and after plugging in. The only new entry:
-
-   ```text
-   Bus 003 Device 092: ID 0483:5740 STMicroelectronics Virtual COM Port
-   ```
-
-2. Read the device descriptors:
-
-   ```sh
-   lsusb -v -d 0483:5740
-   ```
-
-3. Check the kernel log:
-
-   ```text
-   usb 3-4.2.4.2: New USB device found, idVendor=0483, idProduct=5740, bcdDevice= 2.00
-   usb 3-4.2.4.2: Product: TeraRanger Evo Mini
-   usb 3-4.2.4.2: Manufacturer: Terabee
-   usb 3-4.2.4.2: SerialNumber: 3588379A3437
-   cdc_acm 3-4.2.4.2:1.0: ttyACM0: USB ACM device
-   ```
 
 ## About the sensor
 
@@ -143,6 +100,50 @@ echo 'SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="5740", MODE=
   | sudo tee /etc/udev/rules.d/70-teraranger.rules
 sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=tty
 ```
+
+## Identifying the sensor
+
+The device is a **Terabee TeraRanger Evo Mini**, an infrared time-of-flight
+distance sensor, connected through its USB backboard.
+
+| Field                     | Value                                   |
+|---------------------------|-----------------------------------------|
+| USB VID:PID               | `0483:5740` (STMicroelectronics generic Virtual COM Port) |
+| Manufacturer              | Terabee                                 |
+| Product                   | TeraRanger Evo Mini                     |
+| Serial number             | `3588379A3437`                          |
+| Firmware (`bcdDevice`)    | 2.00                                    |
+| USB speed / max power     | Full speed, 100 mA                      |
+| Interface                 | USB CDC-ACM (virtual serial port)       |
+| Device node               | `/dev/ttyACM0`                          |
+
+The VID:PID alone does not identify the product: `0483:5740` is ST's stock ID
+for STM32 USB CDC devices and is shared by many products. The USB string
+descriptors name the actual device.
+
+### How it was identified
+
+1. Compare `lsusb` output before and after plugging in. The only new entry:
+
+   ```text
+   Bus 003 Device 092: ID 0483:5740 STMicroelectronics Virtual COM Port
+   ```
+
+2. Read the device descriptors:
+
+   ```sh
+   lsusb -v -d 0483:5740
+   ```
+
+3. Check the kernel log:
+
+   ```text
+   usb 3-4.2.4.2: New USB device found, idVendor=0483, idProduct=5740, bcdDevice= 2.00
+   usb 3-4.2.4.2: Product: TeraRanger Evo Mini
+   usb 3-4.2.4.2: Manufacturer: Terabee
+   usb 3-4.2.4.2: SerialNumber: 3588379A3437
+   cdc_acm 3-4.2.4.2:1.0: ttyACM0: USB ACM device
+   ```
 
 ## License
 
