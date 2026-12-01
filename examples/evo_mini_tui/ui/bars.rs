@@ -14,7 +14,7 @@ use teraranger_evo::{
     mini::{Config, MIN_RANGE_MM},
 };
 
-use super::{meters, pixel_color};
+use super::{meters, pixel_color, pixel_label, scale};
 use crate::{App, history::PixelStats};
 
 /// Width of the label in front of each bar (`#1 `).
@@ -25,7 +25,9 @@ const VALUE_WIDTH: u16 = 30;
 
 /// Returns the panel height in rows for `config`: borders, one row per pixel, scale.
 pub fn height(config: Config) -> u16 {
-    u16::try_from(config.pixel_mode.pixel_count()).unwrap_or(4) + 3
+    u16::try_from(config.pixel_mode.pixel_count())
+        .unwrap_or(4)
+        .saturating_add(3)
 }
 
 /// Draws the range bars.
@@ -63,13 +65,17 @@ struct Track {
 impl Track {
     /// Returns the distance at the center of cell `cell`, in millimeters.
     fn mm_at(self, cell: usize) -> u16 {
-        let mm = cell * usize::from(self.max_mm) / (self.width - 1);
+        let mm = scale(cell, usize::from(self.max_mm), self.width.saturating_sub(1));
         u16::try_from(mm).unwrap_or(self.max_mm)
     }
 
     /// Returns the cell of the distance `mm`. Distances beyond the range use the last cell.
     fn cell_of(self, mm: u16) -> usize {
-        usize::from(mm.min(self.max_mm)) * (self.width - 1) / usize::from(self.max_mm)
+        scale(
+            usize::from(mm.min(self.max_mm)),
+            self.width.saturating_sub(1),
+            usize::from(self.max_mm),
+        )
     }
 }
 
@@ -82,7 +88,7 @@ fn bar_line(
 ) -> Line<'static> {
     let color = pixel_color(index);
     let mut spans = vec![Span::styled(
-        format!("#{} ", index + 1),
+        format!("{} ", pixel_label(index)),
         Style::new().fg(color).bold(),
     )];
     spans.extend(track_cells(reading, stats, track, color));
@@ -100,7 +106,7 @@ fn track_cells(
 ) -> Vec<Span<'static>> {
     let marker = match reading {
         Some(Reading::Distance(mm)) => Some((track.cell_of(mm), '█', color)),
-        Some(Reading::TooFar) => Some((track.width - 1, '▶', Color::DarkGray)),
+        Some(Reading::TooFar) => Some((track.width.saturating_sub(1), '▶', Color::DarkGray)),
         Some(Reading::TooClose) => Some((0, '◀', Color::Red)),
         Some(Reading::Invalid) | None => None,
     };
@@ -162,7 +168,7 @@ fn scale_line(track_width: usize, max_mm: u16) -> Line<'static> {
         (track_width, meters(max_mm)),
     ];
     for (at, label) in labels {
-        let start = at.saturating_sub(label.chars().count() * at / track_width.max(1));
+        let start = at.saturating_sub(scale(label.chars().count(), at, track_width));
         for (cell, ch) in cells.iter_mut().skip(start).zip(label.chars()) {
             *cell = ch;
         }
