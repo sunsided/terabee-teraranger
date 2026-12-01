@@ -1615,6 +1615,7 @@ dependencies = [
  "proptest",
  "ratatui",
  "serialport",
+ "teraranger-evo-mini-registers",
 ]
 
 [[package]]

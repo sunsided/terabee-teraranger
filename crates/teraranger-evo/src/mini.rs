@@ -116,14 +116,24 @@ pub enum RangeMode {
     Long,
 }
 
-impl RangeMode {
-    /// Returns the command that selects this mode.
-    const fn command(self) -> [u8; 4] {
-        match self {
-            Self::Short => [0x00, 0x61, 0x01, 0xE7],
-            Self::Long => [0x00, 0x61, 0x03, 0xE9],
+impl From<RangeMode> for teraranger_evo_mini_registers::RangeMode {
+    fn from(value: RangeMode) -> Self {
+        match value {
+            RangeMode::Short => Self::Short,
+            RangeMode::Long => Self::Long,
         }
     }
+}
+
+/// Returns the serial command that selects `range_mode`: `00 61`, the mode code, CRC-8.
+///
+/// The serial and the I²C interface use the same mode codes, so the register map supplies it.
+fn range_mode_command(range_mode: RangeMode) -> [u8; 4] {
+    let code = teraranger_evo_mini_registers::RangeMode::from(range_mode).code();
+    let body = [0x00, 0x61, code];
+    let [address, command, code] = body;
+
+    [address, command, code, crc8(&body)]
 }
 
 /// Sensor settings that [`EvoMini::new`] and [`EvoMini::set_config`] apply.
@@ -289,7 +299,11 @@ fn apply_config<IO: Read + Write>(
     config: Config,
 ) -> Result<(), Error<IO::Error>> {
     link.command(&config.pixel_mode.command(), ACK_HEADER, MAX_ACK_SKIP)?;
-    link.command(&config.range_mode.command(), ACK_HEADER, MAX_ACK_SKIP)
+    link.command(
+        &range_mode_command(config.range_mode),
+        ACK_HEADER,
+        MAX_ACK_SKIP,
+    )
 }
 
 /// Decodes a candidate frame. Returns `None` if the CRC-8 is not correct.
@@ -321,7 +335,9 @@ mod tests {
 
     use proptest::prelude::*;
 
-    use super::{ACK_HEADER, BINARY_MODE, Config, EvoMini, PixelMode, RangeMode};
+    use super::{
+        ACK_HEADER, BINARY_MODE, Config, EvoMini, PixelMode, RangeMode, range_mode_command,
+    };
     use crate::{
         Reading,
         crc::crc8,
@@ -337,14 +353,26 @@ mod tests {
     }
 
     #[test]
+    fn range_mode_commands_match_terabee_sdk() {
+        assert_eq!(
+            range_mode_command(RangeMode::Short),
+            [0x00, 0x61, 0x01, 0xE7]
+        );
+        assert_eq!(
+            range_mode_command(RangeMode::Long),
+            [0x00, 0x61, 0x03, 0xE9]
+        );
+    }
+
+    #[test]
     fn command_constants_have_valid_crc() {
         let commands = [
             BINARY_MODE,
             PixelMode::Single.command(),
             PixelMode::Dual.command(),
             PixelMode::Quad.command(),
-            RangeMode::Short.command(),
-            RangeMode::Long.command(),
+            range_mode_command(RangeMode::Short),
+            range_mode_command(RangeMode::Long),
         ];
         for command in commands {
             assert_eq!(crc8(&command[..3]), command[3], "{command:02X?}");
@@ -378,7 +406,7 @@ mod tests {
         );
         let mut sent = BINARY_MODE.to_vec();
         sent.extend(PixelMode::Quad.command());
-        sent.extend(RangeMode::Short.command());
+        sent.extend(range_mode_command(RangeMode::Short));
         assert_eq!(sensor.release().tx, sent);
     }
 

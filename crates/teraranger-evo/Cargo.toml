@@ -17,6 +17,7 @@ rustdoc-args = ["--html-in-header", "docs/mermaid.html"]
 [dependencies]
 embedded-hal.workspace = true
 embedded-io.workspace = true
+teraranger-evo-mini-registers.workspace = true
 
 [dev-dependencies]
 embedded-io-adapters = { version = "0.7.0", features = ["std"] }

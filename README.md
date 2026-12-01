@@ -41,12 +41,17 @@ The project started as the identification of an unknown USB device; see
 
 No Rust driver existed (crates.io and GitHub, December 2026), so this repository holds one.
 
-- `no_std`, no allocation, no `unsafe`. Dependencies: `embedded-io`, `embedded-hal`.
+- `no_std`, no allocation, no `unsafe`. Dependencies: `embedded-io`, `embedded-hal`,
+  `teraranger-evo-mini-registers`.
 - `mini::EvoMini`: Evo Mini over a serial link, 1, 2 or 2x2 pixels, short or long range,
   mode change while streaming. `mini::Config` gives the specified range, accuracy and update
   rate of each mode. Tested on hardware (USB backboard).
 - `mini::i2c::EvoMiniI2c`: Evo Mini over I2C (1 pixel mode, short or long range). Not yet
   tested on hardware.
+- [`teraranger-evo-mini-registers`](https://crates.io/crates/teraranger-evo-mini-registers):
+  the Evo Mini I²C commands as typed
+  [`hardware-registers`](https://crates.io/crates/hardware-registers) registers. `mini::i2c`
+  builds on it.
 - `px64::EvoPx64`: Evo 64px over USB or UART, 8x8 pixels, optional ambient values. Not yet
   tested on hardware.
 
