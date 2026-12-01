@@ -51,16 +51,12 @@ impl<const N: usize> FrameSync<N> {
             return None;
         }
 
-        // `len < frame_len <= N` between calls, so `get_mut` and `checked_add` never fail.
-        let slot = self.buf.get_mut(self.len)?;
-        *slot = byte;
-        self.len = self.len.checked_add(1)?;
+        self.append(byte);
         if self.len < self.frame_len {
             return None;
         }
 
-        let candidate = self.buf.get(..self.frame_len)?;
-        let frame = decode(candidate);
+        let frame = decode(self.candidate());
         if frame.is_some() {
             self.len = 0;
         } else {
@@ -68,6 +64,28 @@ impl<const N: usize> FrameSync<N> {
         }
 
         frame
+    }
+
+    /// Appends `byte` to the candidate.
+    ///
+    /// The caller checks that the candidate is not yet complete.
+    fn append(&mut self, byte: u8) {
+        let slot = self
+            .buf
+            .get_mut(self.len)
+            .expect("len < frame_len <= N between calls to push()");
+        *slot = byte;
+        self.len = self
+            .len
+            .checked_add(1)
+            .expect("len < N, so len + 1 does not overflow");
+    }
+
+    /// Returns the complete candidate frame.
+    fn candidate(&self) -> &[u8] {
+        self.buf
+            .get(..self.frame_len)
+            .expect("frame_len <= N: checked in new()")
     }
 
     /// Drops the first byte and moves the buffer to the next header byte.

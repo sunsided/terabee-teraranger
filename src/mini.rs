@@ -191,10 +191,16 @@ impl Frame {
     ///
     /// The order is the sensor output order. [`PixelMode`] gives the position of each pixel
     /// (Evo Mini user manual, figure 15).
+    ///
+    /// # Panics
+    ///
+    /// Never in practice: `decode()` sets the pixel count to at most 4. A panic here means a
+    /// bug in the decoder, not bad sensor data.
     #[must_use]
     pub fn readings(&self) -> &[Reading] {
-        // `len <= MAX_PIXELS` by construction in decode(), so `get` never fails.
-        self.readings.get(..self.len).unwrap_or_default()
+        self.readings
+            .get(..self.len)
+            .expect("len <= MAX_PIXELS: decode() counts at most MAX_PIXELS pixels")
     }
 }
 
