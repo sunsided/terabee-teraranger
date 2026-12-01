@@ -1,7 +1,7 @@
 //! Checksums of the Terabee serial protocol.
 
 /// CRC-8/SMBUS, shared with the I²C register map, which checks the same checksum.
-pub(crate) use teraranger_evo_mini_registers::crc8;
+pub(crate) use teraranger_evo_registers::crc8;
 
 /// Calculates the CRC-32/MPEG-2 checksum of `data`.
 ///

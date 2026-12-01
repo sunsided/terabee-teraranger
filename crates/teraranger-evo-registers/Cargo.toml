@@ -1,7 +1,7 @@
 [package]
-name = "teraranger-evo-mini-registers"
+name = "teraranger-evo-registers"
 version = "0.1.0"
-description = "Typed I²C command map of the Terabee TeraRanger Evo Mini, built on hardware-registers"
+description = "Typed I²C command map of the Terabee TeraRanger Evo sensors (Evo Mini and single-pixel Evo), built on hardware-registers"
 keywords = ["teraranger", "terabee", "i2c", "registers", "no-std"]
 categories = ["embedded", "hardware-support", "no-std"]
 readme = "README.md"

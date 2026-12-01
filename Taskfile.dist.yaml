@@ -194,7 +194,7 @@ tasks:
         msg: "cargo-semver-checks not found - cargo install --locked cargo-semver-checks"
     cmds:
       # Unpublished crates have no baseline yet; drop the exclude after their first release.
-      - cargo semver-checks --workspace --exclude teraranger-evo-mini-registers
+      - cargo semver-checks --workspace --exclude teraranger-evo-registers
 
   coverage:
     desc: Coverage report (lcov.info, gitignored; HTML with -- --html)

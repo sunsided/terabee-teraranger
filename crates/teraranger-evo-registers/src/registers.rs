@@ -113,12 +113,15 @@ impl fmt::Display for ChecksumError {
 impl core::error::Error for ChecksumError {}
 
 /// Response to [`RegisterAddress::WhoAmI`] (`0x01`): the identification byte.
+///
+/// The Evo Mini and the single-pixel Evo models send the same byte, so it identifies a
+/// TeraRanger Evo, but not the model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct WhoAmI(u8);
 
 impl WhoAmI {
-    /// Identification byte of an Evo Mini.
-    pub const EVO_MINI: u8 = 0xA1;
+    /// Identification byte of a TeraRanger Evo.
+    pub const TERARANGER_EVO: u8 = 0xA1;
 
     /// Returns the identification byte.
     #[must_use]
@@ -126,10 +129,10 @@ impl WhoAmI {
         self.0
     }
 
-    /// Tells if the device identifies as an Evo Mini.
+    /// Tells if the device identifies as a TeraRanger Evo.
     #[must_use]
-    pub const fn is_evo_mini(self) -> bool {
-        self.0 == Self::EVO_MINI
+    pub const fn is_teraranger_evo(self) -> bool {
+        self.0 == Self::TERARANGER_EVO
     }
 }
 
@@ -141,9 +144,10 @@ impl FromBits<u8> for WhoAmI {
 
 register!(WhoAmI, R1, u8, RegisterAddress::WhoAmI);
 
-/// Value of [`RegisterAddress::ChangeMode`] (`0x02`): the measurement range.
+/// Value of [`RegisterAddress::ChangeMode`] (`0x02`): the measurement range of an Evo Mini.
 ///
-/// The sensor returns to [`RangeMode::Long`] at power on.
+/// The single-pixel Evo models do not have this command. The sensor returns to
+/// [`RangeMode::Long`] at power on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum RangeMode {
     /// 0.03 m to 1.35 m, with a higher update rate and accuracy.
@@ -276,11 +280,14 @@ mod tests {
     }
 
     #[test]
-    fn who_am_i_identifies_evo_mini() {
-        assert!(WhoAmI::from_bits(0xA1).is_evo_mini(), "0xA1 is an Evo Mini");
+    fn who_am_i_identifies_teraranger_evo() {
         assert!(
-            !WhoAmI::from_bits(0x42).is_evo_mini(),
-            "0x42 is not an Evo Mini"
+            WhoAmI::from_bits(0xA1).is_teraranger_evo(),
+            "0xA1 is a TeraRanger Evo"
+        );
+        assert!(
+            !WhoAmI::from_bits(0x42).is_teraranger_evo(),
+            "0x42 is not a TeraRanger Evo"
         );
     }
 

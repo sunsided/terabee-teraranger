@@ -5,23 +5,21 @@
 //! on the same bus. The sensor measures continuously. A read gives the latest measurement.
 //!
 //! The command bytes and response formats come from the
-//! [`teraranger_evo_mini_registers`] crate (Evo Mini user manual, section 6). This driver is
+//! [`teraranger_evo_registers`] crate (Evo Mini user manual, section 6). This driver is
 //! not yet tested on a real sensor.
 
 use embedded_hal::{delay::DelayNs, i2c::I2c};
-use teraranger_evo_mini_registers::prelude::{FromBits, ToBits, TryFromBits};
-use teraranger_evo_mini_registers::{
-    BaseAddress, Distance, RESPONSE_DELAY_US, RegisterAddress, WhoAmI,
-};
+use teraranger_evo_registers::prelude::{FromBits, ToBits, TryFromBits};
+use teraranger_evo_registers::{BaseAddress, Distance, RESPONSE_DELAY_US, RegisterAddress, WhoAmI};
 
 use super::RangeMode;
 use crate::{Error, Reading};
 
 /// Factory default 7-bit I2C address of the sensor.
-pub const DEFAULT_ADDRESS: u8 = teraranger_evo_mini_registers::DEFAULT_DEVICE_ADDRESS;
+pub const DEFAULT_ADDRESS: u8 = teraranger_evo_registers::DEFAULT_DEVICE_ADDRESS;
 
 /// Response of an Evo Mini to `WHO_AM_I`.
-pub const WHO_AM_I_VALUE: u8 = WhoAmI::EVO_MINI;
+pub const WHO_AM_I_VALUE: u8 = WhoAmI::TERARANGER_EVO;
 
 /// Driver for one TeraRanger Evo Mini on an I2C bus.
 pub struct EvoMiniI2c<I2C> {
@@ -98,7 +96,7 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
                 self.address,
                 &[
                     RegisterAddress::ChangeMode.addr(),
-                    teraranger_evo_mini_registers::RangeMode::from(range_mode).to_bits(),
+                    teraranger_evo_registers::RangeMode::from(range_mode).to_bits(),
                 ],
             )
             .map_err(Error::Io)

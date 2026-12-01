@@ -116,7 +116,7 @@ pub enum RangeMode {
     Long,
 }
 
-impl From<RangeMode> for teraranger_evo_mini_registers::RangeMode {
+impl From<RangeMode> for teraranger_evo_registers::RangeMode {
     fn from(value: RangeMode) -> Self {
         match value {
             RangeMode::Short => Self::Short,
@@ -129,7 +129,7 @@ impl From<RangeMode> for teraranger_evo_mini_registers::RangeMode {
 ///
 /// The serial and the I²C interface use the same mode codes, so the register map supplies it.
 fn range_mode_command(range_mode: RangeMode) -> [u8; 4] {
-    let code = teraranger_evo_mini_registers::RangeMode::from(range_mode).code();
+    let code = teraranger_evo_registers::RangeMode::from(range_mode).code();
     let body = [0x00, 0x61, code];
     let [address, command, code] = body;
 

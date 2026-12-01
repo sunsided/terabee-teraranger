@@ -209,7 +209,7 @@ jobs:
       - uses: obi1kenobi/cargo-semver-checks-action@6b69fcf40e9b5fb17adeb57e4b6ecd020649a239 # v2.9
         with:
           # Unpublished crates have no baseline yet; drop the exclude after their first release.
-          exclude: teraranger-evo-mini-registers
+          exclude: teraranger-evo-registers
 
   fuzz:
     name: fuzz targets build
