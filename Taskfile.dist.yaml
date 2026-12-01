@@ -1,11 +1,24 @@
 # https://taskfile.dev
+# Keep `ci` in sync with .github/workflows/ci.yml: same checks, same flags.
 version: '3'
 
 vars:
+  # Prefer cargo-nextest when installed; fall back to cargo test.
+  NEXTEST:
+    sh: cargo nextest --version >/dev/null 2>&1 && echo yes || echo no
+  # Doctests need a library target; binary-only crates have none.
+  HAS_LIB:
+    sh: cargo metadata --no-deps --format-version 1 | grep -qE '"kind":\[[^]]*"(lib|rlib|proc-macro)"' && echo yes || echo no
+  # Branching model checked by lint:branch: github (main + feature/) or gitflow.
+  BRANCH_FLOW: github
   # Serial port of the sensor for the run tasks. Override: task tui PORT=/dev/ttyACM1
   PORT: '{{ .PORT | default "/dev/ttyACM0" }}'
   # Bare-metal target that proves the library builds without std.
   EMBEDDED_TARGET: thumbv7em-none-eabihf
+
+env:
+  # Newer nextest fails when a crate has no tests; warn instead (ignored by older versions).
+  NEXTEST_NO_TESTS: warn
 
 tasks:
   default:
@@ -14,78 +27,174 @@ tasks:
       - task --list --sort=none
     silent: true
 
+  build:
+    desc: Build all targets (library, examples, tests)
+    cmds:
+      - cargo build --workspace --all-targets --all-features {{.CLI_ARGS}}
+
+  build:embedded:
+    desc: Build the library for {{.EMBEDDED_TARGET}} to prove it is no_std
+    preconditions:
+      - sh: rustup target list --installed | grep -qx {{.EMBEDDED_TARGET}}
+        msg: "target missing - rustup target add {{.EMBEDDED_TARGET}}"
+    cmds:
+      - cargo build --lib --target {{.EMBEDDED_TARGET}}
+
+  check:
+    desc: Type-check all targets and check formatting
+    cmds:
+      - cargo check --workspace --all-targets --all-features
+      - task: fmt:check
+
+  test:
+    desc: Run tests (nextest if installed, cargo test otherwise), then doctests
+    cmds:
+      - cmd: cargo nextest run --workspace --all-features {{.CLI_ARGS}}
+        if: '[ "{{.NEXTEST}}" = "yes" ]'
+      - cmd: cargo test --workspace --all-targets --all-features {{.CLI_ARGS}}
+        if: '[ "{{.NEXTEST}}" = "no" ]'
+      - task: test:doc
+
+  test:doc:
+    desc: Run doctests (nextest does not run them; skipped for binary-only crates)
+    aliases: [test:docs]
+    cmds:
+      - cmd: cargo test --workspace --all-features --doc
+        if: '[ "{{.HAS_LIB}}" = "yes" ]'
+
   fmt:
     desc: Format all Rust sources
     aliases: [format]
-    preconditions: &cargo
-      - sh: command -v cargo
-        msg: "cargo not found — install Rust from https://rustup.rs/"
     cmds:
       - cargo fmt --all
 
   fmt:check:
     desc: Check formatting without modifying files
-    preconditions: *cargo
     cmds:
-      - cargo fmt --all -- --check
+      - cargo fmt --all --check
 
   lint:
-    desc: Run pedantic clippy on all targets (warnings as errors)
-    preconditions: *cargo
+    desc: Run all linters
     cmds:
-      - cargo clippy --all-targets -- -D warnings
+      - task: lint:clippy
+      - task: lint:separators
+      - task: lint:readme
+      - task: lint:typos
+      - task: lint:mermaid
+      - task: lint:actions
+
+  lint:clippy:
+    desc: Clippy (pedantic, warnings as errors)
+    cmds:
+      - cargo clippy --workspace --all-targets --all-features -- -D warnings
 
   lint:fix:
-    desc: Auto-fix clippy lints, then format
+    desc: Auto-fix clippy findings and typos, then format (review the diff)
     aliases: [fix]
-    preconditions: *cargo
     cmds:
-      - cargo clippy --all-targets --fix --allow-dirty --allow-staged
+      - cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged
+      - typos --write-changes
       - task: fmt
 
-  check:
-    desc: Type-check all targets and check formatting
-    preconditions: *cargo
+  lint:separators:
+    desc: Fail on `// ----` style separator comments (split the file into modules instead)
     cmds:
-      - cargo check --all-targets
-      - task: fmt:check
+      - "! grep -rnE --include='*.rs' --exclude-dir=target --exclude-dir=.git '^[[:space:]]*//+[[:space:]]*[-=*#~_/]{4,}' ."
 
-  build:
-    desc: Build the library and the examples (debug)
-    preconditions: *cargo
+  lint:readme:
+    desc: Fail on relative links or images in README files (crates.io needs absolute URLs)
     cmds:
-      - cargo build --all-targets
+      # `if` instead of `! a | b`: Task's shell does not negate pipelines like bash does.
+      - |
+        if grep -rnoE --include='README.md' --exclude-dir=target --exclude-dir=.git '(\]\(|src=")[^)"]*' . \
+          | grep -vE ':(\]\(|src=")(https?://|#|mailto:)'; then
+          echo "use absolute URLs for these links"
+          exit 1
+        fi
 
-  build:embedded:
-    desc: Build the library for {{.EMBEDDED_TARGET}} to prove it is no_std
+  lint:typos:
+    desc: Spell-check code and docs
     preconditions:
-      - sh: command -v cargo
-        msg: "cargo not found — install Rust from https://rustup.rs/"
-      - sh: rustup target list --installed | grep -qx {{.EMBEDDED_TARGET}}
-        msg: "target missing — rustup target add {{.EMBEDDED_TARGET}}"
+      - sh: command -v typos
+        msg: "typos not found - cargo install --locked typos-cli"
     cmds:
-      - cargo build --lib --target {{.EMBEDDED_TARGET}}
+      - typos
 
-  test:
-    desc: Run unit tests and doctests
-    preconditions: *cargo
+  lint:mermaid:
+    desc: Render every mermaid diagram (Markdown and doc comments) to catch broken ones
     cmds:
-      - cargo test {{.CLI_ARGS}}
+      # Set MMDC to override the mermaid-cli command.
+      - python3 scripts/lint-mermaid.py
 
-  docs:
-    desc: Build rustdoc, private items included (warnings as errors)
-    aliases: [doc]
-    preconditions: *cargo
+  lint:branch:
+    desc: Check the branch name against the branching model (BRANCH=..., default current)
+    cmds:
+      - sh scripts/check-branch.sh "{{.BRANCH}}" "{{.BRANCH_FLOW}}"
+
+  lint:actions:
+    desc: Lint GitHub Actions workflows (actionlint + zizmor)
+    preconditions:
+      - sh: command -v uvx
+        msg: "uvx not found - https://docs.astral.sh/uv/getting-started/installation/"
+    cmds:
+      # Run through uvx, not a local install: the snap build cannot read repos outside $HOME.
+      - uvx --from actionlint-py actionlint
+      - uvx zizmor .github/
+
+  doc:
+    desc: Build docs including private items, warnings as errors
+    aliases: [docs]
     env:
       RUSTDOCFLAGS: -D warnings
     cmds:
-      - cargo doc --no-deps --document-private-items
+      - cargo doc --workspace --all-features --no-deps --document-private-items
 
-  docs:open:
-    desc: Build and open rustdoc in the browser
-    preconditions: *cargo
+  doc:open:
+    desc: Build and open the docs in the browser
+    aliases: [docs:open]
     cmds:
-      - cargo doc --no-deps --document-private-items --open
+      - cargo doc --workspace --all-features --no-deps --document-private-items --open
+
+  deny:
+    desc: Check advisories, licenses, bans and sources
+    preconditions:
+      - sh: cargo deny --version
+        msg: "cargo-deny not found - cargo install --locked cargo-deny"
+    cmds:
+      - cargo deny --all-features check
+
+  msrv:
+    desc: Check every crate on its declared rust-version
+    preconditions:
+      - sh: cargo hack --version
+        msg: "cargo-hack not found - cargo install --locked cargo-hack"
+    cmds:
+      - cargo hack check --rust-version --workspace --all-targets --ignore-private
+
+  semver:
+    desc: Check published library crates for semver violations
+    preconditions:
+      - sh: cargo semver-checks --version
+        msg: "cargo-semver-checks not found - cargo install --locked cargo-semver-checks"
+    cmds:
+      - cargo semver-checks --workspace
+
+  coverage:
+    desc: Coverage report (lcov.info, gitignored; HTML with -- --html)
+    preconditions:
+      - sh: cargo llvm-cov --version
+        msg: "cargo-llvm-cov not found - cargo install --locked cargo-llvm-cov"
+    cmds:
+      - cmd: cargo llvm-cov nextest --workspace --all-features --lcov --output-path lcov.info {{.CLI_ARGS}}
+        if: '[ "{{.NEXTEST}}" = "yes" ]'
+      - cmd: cargo llvm-cov --workspace --all-features --lcov --output-path lcov.info {{.CLI_ARGS}}
+        if: '[ "{{.NEXTEST}}" = "no" ]'
+
+  bench:
+    desc: "Run benchmarks (criterion flags after --: task bench -- --quick)"
+    cmds:
+      # --bench '*': only [[bench]] targets (--benches would include lib harnesses that reject criterion flags).
+      - cargo bench --workspace --bench '*' -- {{.CLI_ARGS}}
 
   run:
     desc: Print Evo Mini frames from PORT (default /dev/ttyACM0)
@@ -110,22 +219,24 @@ tasks:
     internal: true
     preconditions:
       - sh: test -e {{.PORT}}
-        msg: "{{.PORT}} not found — connect the sensor or set PORT=..."
+        msg: "{{.PORT}} not found - connect the sensor or set PORT=..."
       - sh: test -r {{.PORT}} -a -w {{.PORT}}
-        msg: "no access to {{.PORT}} — see 'Serial port access on Linux' in README.md"
+        msg: "no access to {{.PORT}} - see 'Serial port access on Linux' in README.md"
 
   ci:
-    desc: Run the CI sequence (format check, lint, tests, docs, no_std build)
+    desc: Run the CI checks locally (mirrors .github/workflows/ci.yml)
     cmds:
+      - task: lint:branch
       - task: fmt:check
       - task: lint
+      - task: doc
       - task: test
-      - task: docs
       - task: build:embedded
+      - task: deny
+      - task: msrv
 
   clean:
-    desc: Remove build artifacts
-    status:
-      - test ! -d target
+    desc: Remove build output
     cmds:
       - cargo clean
+      - rm -f lcov.info

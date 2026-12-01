@@ -16,7 +16,7 @@ embedded-io = "0.7.1"
 [dev-dependencies]
 embedded-io-adapters = { version = "0.7.0", features = ["std"] }
 ratatui = "0.30.2"
-serialport = "4.10.1"
+serialport = { version = "4.10.1", default-features = false }
 
 [lints.rust]
 missing_docs = "warn"
