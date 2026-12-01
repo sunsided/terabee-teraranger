@@ -1,5 +1,15 @@
 # Terabee TeraRanger
 
+[![crates.io](https://img.shields.io/crates/v/teraranger-evo.svg)](https://crates.io/crates/teraranger-evo)
+[![docs.rs](https://img.shields.io/docsrs/teraranger-evo)](https://docs.rs/teraranger-evo)
+[![CI](https://github.com/sunsided/terabee-teraranger/actions/workflows/ci.yml/badge.svg)](https://github.com/sunsided/terabee-teraranger/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/sunsided/terabee-teraranger/graph/badge.svg)](https://codecov.io/gh/sunsided/terabee-teraranger)
+[![MSRV](https://img.shields.io/crates/msrv/teraranger-evo)](https://crates.io/crates/teraranger-evo)
+[![License](https://img.shields.io/crates/l/teraranger-evo)](https://github.com/sunsided/terabee-teraranger#license)
+[![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-success.svg)](https://github.com/rust-secure-code/safety-dance/)
+
+![TeraRanger Evo: Rust driver crate](https://raw.githubusercontent.com/sunsided/terabee-teraranger/main/docs/teraranger.jpg)
+
 `no_std` Rust drivers and a terminal UI for the Terabee TeraRanger Evo Mini and Evo 64px
 infrared time-of-flight distance sensors. The crate is `teraranger-evo`; see
 [Rust driver](#rust-driver-teraranger-evo).
@@ -82,7 +92,7 @@ cargo run --example evo_64px -- /dev/ttyACM0      # print 8x8 frames
 distance, a 10 s history chart, and the measured update rate and noise next to the datasheet
 values. Keys: `p` pixel mode, `r` range mode, `c` clear history, `q` quit.
 
-![evo_mini_tui: a hand moves in front of the sensor, 1 px long range](docs/evo-mini-tui.png)
+![evo_mini_tui: a hand moves in front of the sensor, 1 px long range](https://raw.githubusercontent.com/sunsided/terabee-teraranger/main/docs/evo-mini-tui.png)
 
 ### Interfaces and direct connection
 

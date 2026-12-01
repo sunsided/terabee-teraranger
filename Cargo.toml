@@ -4,8 +4,10 @@ version = "0.1.0"
 edition = "2024"
 description = "no_std drivers for the Terabee TeraRanger Evo Mini and Evo 64px time-of-flight sensors"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/sunsided/terabee-teraranger"
+rust-version = "1.88"
 # Terabee datasheets are third-party documents: keep them in git, never publish them.
-exclude = ["docs/datasheets/", "*.pdf"]
+exclude = ["docs/datasheets/", "*.pdf", "docs/*.png", "docs/*.jpg"]
 keywords = ["teraranger", "terabee", "tof", "embedded", "no-std"]
 categories = ["embedded", "hardware-support", "no-std"]
 
