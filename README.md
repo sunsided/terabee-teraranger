@@ -1,8 +1,12 @@
-# Mystery Hardware
+# Terabee TeraRanger
 
-Identification of an unknown USB device.
+`no_std` Rust drivers and a terminal UI for the Terabee TeraRanger Evo Mini and Evo 64px
+infrared time-of-flight distance sensors. The crate is `teraranger-evo`; see
+[Rust driver](#rust-driver-teraranger-evo).
 
-## Finding
+The project started as the identification of an unknown USB device.
+
+## Identifying the sensor
 
 The device is a **Terabee TeraRanger Evo Mini**, an infrared time-of-flight
 distance sensor, connected through its USB backboard.
@@ -22,7 +26,7 @@ The VID:PID alone does not identify the product: `0483:5740` is ST's stock ID
 for STM32 USB CDC devices and is shared by many products. The USB string
 descriptors name the actual device.
 
-## How it was identified
+### How it was identified
 
 1. Compare `lsusb` output before and after plugging in. The only new entry:
 
