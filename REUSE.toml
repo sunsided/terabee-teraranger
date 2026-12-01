@@ -9,7 +9,7 @@ SPDX-License-Identifier = "MIT OR Apache-2.0"
 
 # Examples are public domain so readers can copy them freely.
 [[annotations]]
-path = "examples/**"
+path = "crates/*/examples/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Markus Mayer"
 SPDX-License-Identifier = "CC0-1.0"

@@ -4,40 +4,22 @@
 //! short and long range. The sensor has 10 kΩ pull-up resistors on SDA and SCL: do not add more
 //! on the same bus. The sensor measures continuously. A read gives the latest measurement.
 //!
-//! The protocol comes from section 6 of the Evo Mini user manual. This driver is not yet tested
-//! on a real sensor.
+//! The command bytes and response formats come from the
+//! [`teraranger_evo_registers`] crate (Evo Mini user manual, section 6). This driver is
+//! not yet tested on a real sensor.
 
 use embedded_hal::{delay::DelayNs, i2c::I2c};
+use teraranger_evo_registers::prelude::{FromBits, ToBits, TryFromBits};
+use teraranger_evo_registers::{BaseAddress, Distance, RESPONSE_DELAY_US, RegisterAddress, WhoAmI};
 
 use super::RangeMode;
-use crate::{Error, Reading, crc::crc8};
+use crate::{Error, Reading};
 
 /// Factory default 7-bit I2C address of the sensor.
-pub const DEFAULT_ADDRESS: u8 = 0x31;
-
-/// Command: start a distance reading. The response has 3 bytes.
-const TRIGGER_READING: u8 = 0x00;
-
-/// Command: identify the device. The response has 1 byte, [`WHO_AM_I_VALUE`].
-const WHO_AM_I: u8 = 0x01;
+pub const DEFAULT_ADDRESS: u8 = teraranger_evo_registers::DEFAULT_DEVICE_ADDRESS;
 
 /// Response of an Evo Mini to `WHO_AM_I`.
-pub const WHO_AM_I_VALUE: u8 = 0xA1;
-
-/// Command: change the range mode. The mode code follows as the second byte.
-const CHANGE_MODE: u8 = 0x02;
-
-/// Command: change the I2C address. The new address follows as the second byte.
-const CHANGE_BASE_ADDR: u8 = 0xA2;
-
-/// Time between [`TRIGGER_READING`] and the read of the response, in microseconds.
-const RESPONSE_DELAY_US: u32 = 500;
-
-/// Raw range value for "no target in range".
-const TOO_FAR: u16 = 0xFFFF;
-
-/// Range of 7-bit I2C addresses for general use. The other addresses are reserved.
-const VALID_ADDRESSES: core::ops::RangeInclusive<u8> = 0x08..=0x77;
+pub const WHO_AM_I_VALUE: u8 = WhoAmI::TERARANGER_EVO;
 
 /// Driver for one TeraRanger Evo Mini on an I2C bus.
 pub struct EvoMiniI2c<I2C> {
@@ -66,7 +48,7 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
     /// - [`Error::Checksum`] if the CRC-8 of the response is not correct.
     pub fn read(&mut self, delay: &mut impl DelayNs) -> Result<Reading, Error<I2C::Error>> {
         self.i2c
-            .write(self.address, &[TRIGGER_READING])
+            .write(self.address, &[RegisterAddress::TriggerReading.addr()])
             .map_err(Error::Io)?;
         delay.delay_us(RESPONSE_DELAY_US);
 
@@ -75,7 +57,9 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
             .read(self.address, &mut response)
             .map_err(Error::Io)?;
 
-        decode(response)
+        let distance = Distance::try_from_bits(response).map_err(|_| Error::Checksum)?;
+
+        Ok(Reading::from_raw(distance.raw(), Distance::TOO_FAR))
     }
 
     /// Reads the identification byte of the device.
@@ -87,15 +71,16 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
     /// [`Error::Io`] if an I2C transfer fails.
     pub fn who_am_i(&mut self) -> Result<u8, Error<I2C::Error>> {
         self.i2c
-            .write(self.address, &[WHO_AM_I])
+            .write(self.address, &[RegisterAddress::WhoAmI.addr()])
             .map_err(Error::Io)?;
 
         let mut response = [0];
         self.i2c
             .read(self.address, &mut response)
             .map_err(Error::Io)?;
+        let [byte] = response;
 
-        Ok(response[0])
+        Ok(WhoAmI::from_bits(byte).value())
     }
 
     /// Changes the range mode.
@@ -106,9 +91,14 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
     ///
     /// [`Error::Io`] if the I2C transfer fails.
     pub fn set_range_mode(&mut self, range_mode: RangeMode) -> Result<(), Error<I2C::Error>> {
-        let code = range_mode.command()[2];
         self.i2c
-            .write(self.address, &[CHANGE_MODE, code])
+            .write(
+                self.address,
+                &[
+                    RegisterAddress::ChangeMode.addr(),
+                    teraranger_evo_registers::RangeMode::from(range_mode).to_bits(),
+                ],
+            )
             .map_err(Error::Io)
     }
 
@@ -123,12 +113,15 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
     ///   does not access the bus.
     /// - [`Error::Io`] if the I2C transfer fails.
     pub fn set_address(&mut self, address: u8) -> Result<(), Error<I2C::Error>> {
-        if !VALID_ADDRESSES.contains(&address) {
-            return Err(Error::InvalidAddress);
-        }
-
+        let base_address = BaseAddress::new(address).ok_or(Error::InvalidAddress)?;
         self.i2c
-            .write(self.address, &[CHANGE_BASE_ADDR, address])
+            .write(
+                self.address,
+                &[
+                    RegisterAddress::ChangeBaseAddr.addr(),
+                    base_address.to_bits(),
+                ],
+            )
             .map_err(Error::Io)?;
         self.address = address;
 
@@ -147,18 +140,8 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
     }
 }
 
-/// Decodes a distance response: big-endian `u16` and the CRC-8 of these 2 bytes.
-fn decode<E>(response: [u8; 3]) -> Result<Reading, Error<E>> {
-    let [high, low, crc] = response;
-    if crc8(&[high, low]) != crc {
-        return Err(Error::Checksum);
-    }
-
-    Ok(Reading::from_raw(u16::from_be_bytes([high, low]), TOO_FAR))
-}
-
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     extern crate std;
 
     use std::vec::Vec;
@@ -171,11 +154,11 @@ mod tests {
 
     /// I2C bus mock. It records writes and answers reads from a queue.
     #[derive(Debug, Default)]
-    struct MockI2c {
+    pub(crate) struct MockI2c {
         /// Address and bytes of each write.
-        writes: Vec<(u8, Vec<u8>)>,
+        pub(crate) writes: Vec<(u8, Vec<u8>)>,
         /// Responses for the next reads, in order.
-        reads: Vec<Vec<u8>>,
+        pub(crate) reads: Vec<Vec<u8>>,
     }
 
     impl ErrorType for MockI2c {
@@ -203,14 +186,14 @@ mod tests {
     }
 
     /// Delay mock that does not wait.
-    struct NoDelay;
+    pub(crate) struct NoDelay;
 
     impl embedded_hal::delay::DelayNs for NoDelay {
         fn delay_ns(&mut self, _ns: u32) {}
     }
 
     /// Builds a distance response for `raw`.
-    fn response(raw: u16) -> Vec<u8> {
+    pub(crate) fn response(raw: u16) -> Vec<u8> {
         let [high, low] = raw.to_be_bytes();
         std::vec![high, low, crc8(&[high, low])]
     }

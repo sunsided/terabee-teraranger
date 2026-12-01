@@ -12,7 +12,7 @@ embedded-io = "0.7.1"
 libfuzzer-sys = "0.4"
 
 [dependencies.teraranger-evo]
-path = ".."
+path = "../crates/teraranger-evo"
 
 # Separate workspace: the root lint table does not reach it, so this is a copy of the base
 # table. The High-assurance deltas stay out on purpose: fuzz targets may index and panic.
@@ -46,6 +46,13 @@ bench = false
 [[bin]]
 name = "px64_stream"
 path = "fuzz_targets/px64_stream.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "single_stream"
+path = "fuzz_targets/single_stream.rs"
 test = false
 doc = false
 bench = false

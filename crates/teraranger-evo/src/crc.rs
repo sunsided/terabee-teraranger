@@ -1,20 +1,7 @@
 //! Checksums of the Terabee serial protocol.
 
-/// Calculates the CRC-8/SMBUS checksum of `data`.
-///
-/// Parameters: polynomial `0x07`, initial value `0x00`, no reflection, no final XOR. The
-/// sensors use it for commands, ACK replies and Evo Mini range frames.
-pub(crate) fn crc8(data: &[u8]) -> u8 {
-    data.iter().fold(0, |crc, &byte| {
-        (0..8).fold(crc ^ byte, |c, _| {
-            if c & 0x80 == 0 {
-                c << 1
-            } else {
-                (c << 1) ^ 0x07
-            }
-        })
-    })
-}
+/// CRC-8/SMBUS, shared with the I²C register map, which checks the same checksum.
+pub(crate) use teraranger_evo_registers::crc8;
 
 /// Calculates the CRC-32/MPEG-2 checksum of `data`.
 ///

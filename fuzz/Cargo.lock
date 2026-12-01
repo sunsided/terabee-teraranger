@@ -56,6 +56,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "hardware-registers"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6b7a0672de33183ac8ab7ba2c3be881a8e35cada29636a08f3bc76680085188"
+
+[[package]]
 name = "jobserver"
 version = "0.1.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -99,6 +105,7 @@ version = "0.1.0"
 dependencies = [
  "embedded-hal",
  "embedded-io",
+ "teraranger-evo-registers",
 ]
 
 [[package]]
@@ -108,4 +115,11 @@ dependencies = [
  "embedded-io",
  "libfuzzer-sys",
  "teraranger-evo",
+]
+
+[[package]]
+name = "teraranger-evo-registers"
+version = "0.1.0"
+dependencies = [
+ "hardware-registers",
 ]
