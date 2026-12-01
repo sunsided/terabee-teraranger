@@ -105,7 +105,7 @@ version = "0.1.0"
 dependencies = [
  "embedded-hal",
  "embedded-io",
- "teraranger-evo-mini-registers",
+ "teraranger-evo-registers",
 ]
 
 [[package]]
@@ -118,7 +118,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "teraranger-evo-mini-registers"
+name = "teraranger-evo-registers"
 version = "0.1.0"
 dependencies = [
  "hardware-registers",

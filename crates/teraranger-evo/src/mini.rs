@@ -39,7 +39,7 @@ pub const FIELD_OF_VIEW_DEG: u8 = 27;
 pub const MIN_RANGE_MM: u16 = 30;
 
 /// First byte of a range frame (`'T'`).
-const FRAME_HEADER: u8 = 0x54;
+pub(crate) const FRAME_HEADER: u8 = 0x54;
 
 /// First byte of an ACK reply.
 const ACK_HEADER: u8 = 0x12;
@@ -62,7 +62,7 @@ const MAX_ACK_SKIP: usize = 1024;
 const MAX_FRAME_SEARCH: usize = 16 * MAX_FRAME_LEN;
 
 /// Command: send range frames in binary format.
-const BINARY_MODE: [u8; 4] = [0x00, 0x11, 0x02, 0x4C];
+pub(crate) const BINARY_MODE: [u8; 4] = [0x00, 0x11, 0x02, 0x4C];
 
 /// Number and layout of the measured pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -309,7 +309,7 @@ fn apply_config<IO: Read + Write>(
 /// Decodes a candidate frame. Returns `None` if the CRC-8 is not correct.
 ///
 /// Layout: `'T'`, one big-endian `u16` per pixel in millimeters, CRC-8 of all bytes before.
-fn decode(bytes: &[u8]) -> Option<Frame> {
+pub(crate) fn decode(bytes: &[u8]) -> Option<Frame> {
     let (crc, body) = bytes.split_last()?;
     if crc8(body) != *crc {
         return None;

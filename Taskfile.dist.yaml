@@ -226,6 +226,12 @@ tasks:
     cmds:
       - cargo run --example evo_mini_tui -- {{.PORT}}
 
+  run:single:
+    desc: Print single-pixel Evo frames from PORT (default /dev/ttyACM0)
+    deps: [port:check]
+    cmds:
+      - cargo run --example evo_single -- {{.PORT}}
+
   run:64px:
     desc: Print Evo 64px frames from PORT (default /dev/ttyACM0)
     deps: [port:check]

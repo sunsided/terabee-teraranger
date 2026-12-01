@@ -93,10 +93,20 @@ impl<IO: Read + Write> Link<IO> {
         ack_header: u8,
         max_skip: usize,
     ) -> Result<(), Error<IO::Error>> {
-        self.io.write_all(command).map_err(Error::Io)?;
-        self.io.flush().map_err(Error::Io)?;
+        self.send(command)?;
 
         self.wait_for_ack(ack_header, max_skip)
+    }
+
+    /// Sends `command` and does not wait for a reply.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Io`] if the transport fails.
+    pub(crate) fn send(&mut self, command: &[u8]) -> Result<(), Error<IO::Error>> {
+        self.io.write_all(command).map_err(Error::Io)?;
+
+        self.io.flush().map_err(Error::Io)
     }
 
     /// Scans the byte stream for an ACK reply. See [`Link::command`].

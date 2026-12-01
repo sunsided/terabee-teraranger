@@ -141,7 +141,7 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     extern crate std;
 
     use std::vec::Vec;
@@ -154,11 +154,11 @@ mod tests {
 
     /// I2C bus mock. It records writes and answers reads from a queue.
     #[derive(Debug, Default)]
-    struct MockI2c {
+    pub(crate) struct MockI2c {
         /// Address and bytes of each write.
-        writes: Vec<(u8, Vec<u8>)>,
+        pub(crate) writes: Vec<(u8, Vec<u8>)>,
         /// Responses for the next reads, in order.
-        reads: Vec<Vec<u8>>,
+        pub(crate) reads: Vec<Vec<u8>>,
     }
 
     impl ErrorType for MockI2c {
@@ -186,14 +186,14 @@ mod tests {
     }
 
     /// Delay mock that does not wait.
-    struct NoDelay;
+    pub(crate) struct NoDelay;
 
     impl embedded_hal::delay::DelayNs for NoDelay {
         fn delay_ns(&mut self, _ns: u32) {}
     }
 
     /// Builds a distance response for `raw`.
-    fn response(raw: u16) -> Vec<u8> {
+    pub(crate) fn response(raw: u16) -> Vec<u8> {
         let [high, low] = raw.to_be_bytes();
         std::vec![high, low, crc8(&[high, low])]
     }

@@ -49,3 +49,10 @@ path = "fuzz_targets/px64_stream.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "single_stream"
+path = "fuzz_targets/single_stream.rs"
+test = false
+doc = false
+bench = false

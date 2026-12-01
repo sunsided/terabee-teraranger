@@ -10,8 +10,8 @@
 
 ![TeraRanger Evo: Rust driver crate](https://raw.githubusercontent.com/sunsided/terabee-teraranger/main/docs/teraranger.jpg)
 
-`no_std` Rust drivers and a terminal UI for the Terabee TeraRanger Evo Mini and Evo 64px
-infrared time-of-flight distance sensors. The crate is `teraranger-evo`; see
+`no_std` Rust drivers and a terminal UI for the Terabee TeraRanger Evo Mini, the single-pixel
+Evo models and the Evo 64px infrared time-of-flight distance sensors. The crate is `teraranger-evo`; see
 [Rust driver](#rust-driver-teraranger-evo).
 
 The project started as the identification of an unknown USB device; see
@@ -52,6 +52,9 @@ No Rust driver existed (crates.io and GitHub, December 2026), so this repository
   the Evo Mini I²C commands as typed
   [`hardware-registers`](https://crates.io/crates/hardware-registers) registers. `mini::i2c`
   builds on it.
+- `single::EvoSingle` and `single::i2c::EvoSingleI2c`: single-pixel Evo models (3 m, 15 m,
+  40 m, 60 m, 600 Hz) over a serial link or I2C. They send the Evo Mini 1 pixel frame, so the
+  serial driver is tested against an Evo Mini; not yet on a single-pixel Evo.
 - `px64::EvoPx64`: Evo 64px over USB or UART, 8x8 pixels, optional ambient values. Not yet
   tested on hardware.
 
@@ -60,6 +63,7 @@ No Rust driver existed (crates.io and GitHub, December 2026), so this repository
 ```sh
 cargo run --example evo_mini -- /dev/ttyACM0      # print frames
 cargo run --example evo_mini_tui -- /dev/ttyACM0  # terminal UI
+cargo run --example evo_single -- /dev/ttyACM0    # single-pixel Evo distances
 cargo run --example evo_64px -- /dev/ttyACM0      # print 8x8 frames
 ```
 
@@ -78,10 +82,10 @@ microcontroller:
 
 | Interface | Driver | Link settings |
 |-----------|--------|---------------|
-| USB backboard (CDC-ACM) | `EvoMini`, `EvoPx64` (`Interface::Usb`) | host serial port |
-| UART | `EvoMini` | 3.3 V logic, 115200 8N1 |
+| USB backboard (CDC-ACM) | `EvoMini`, `EvoSingle`, `EvoPx64` (`Interface::Usb`) | host serial port |
+| UART | `EvoMini`, `EvoSingle` | 3.3 V logic, 115200 8N1 |
 | UART | `EvoPx64` (`Interface::Uart`) | 3.3 V logic, 3000000 8N1 |
-| I2C | `EvoMiniI2c` | 3.3 V logic, up to 400 kHz, address `0x31` |
+| I2C | `EvoMiniI2c`, `EvoSingleI2c` | 3.3 V logic, up to 400 kHz, address `0x31` |
 
 The I2C/UART backboards are documented: Hirose DF13 host connector with Tx, Rx, SDA, SCL,
 5 V and GND (see `docs/datasheets/`). The board-to-board connector between the sensor head
