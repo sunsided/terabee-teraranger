@@ -154,7 +154,7 @@ Licensed under either of
 
 at your option.
 
-The code in [`examples/`](https://github.com/sunsided/terabee-teraranger/tree/main/examples) is
+The code in [`examples/`](https://github.com/sunsided/terabee-teraranger/tree/main/crates/teraranger-evo/examples) is
 dedicated to the public domain under [CC0-1.0](https://github.com/sunsided/terabee-teraranger/blob/main/LICENSES/CC0-1.0.txt):
 copy it into anything. The documents in
 [`docs/datasheets/`](https://github.com/sunsided/terabee-teraranger/tree/main/docs/datasheets)

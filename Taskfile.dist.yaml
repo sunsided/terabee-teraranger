@@ -40,12 +40,12 @@ tasks:
       - task: fuzz:build
 
   build:embedded:
-    desc: Build the library for {{.EMBEDDED_TARGET}} to prove it is no_std
+    desc: Build the libraries for {{.EMBEDDED_TARGET}} to prove they are no_std
     preconditions:
       - sh: rustup target list --installed | grep -qx {{.EMBEDDED_TARGET}}
         msg: "target missing - rustup target add {{.EMBEDDED_TARGET}}"
     cmds:
-      - cargo build --lib --target {{.EMBEDDED_TARGET}}
+      - cargo build --workspace --lib --target {{.EMBEDDED_TARGET}}
 
   check:
     desc: Type-check all targets and check formatting
@@ -193,7 +193,8 @@ tasks:
       - sh: cargo semver-checks --version
         msg: "cargo-semver-checks not found - cargo install --locked cargo-semver-checks"
     cmds:
-      - cargo semver-checks --workspace
+      # Unpublished crates have no baseline yet; drop the exclude after their first release.
+      - cargo semver-checks --workspace --exclude teraranger-evo-mini-registers
 
   coverage:
     desc: Coverage report (lcov.info, gitignored; HTML with -- --html)

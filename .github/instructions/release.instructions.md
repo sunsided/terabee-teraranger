@@ -29,6 +29,6 @@ summary: Crate metadata, a version for each crate, deny policy, release-plz and 
   bump. A `custom_major_increment_regex` on a 0.x crate is a bug. It moves the crate to
   1.0.0. If a subject hides a feature behind "Update ...", the changelog puts it under
   Changed. Flag it.
-- The Terabee datasheets in `docs/datasheets/` must never be published. `Cargo.toml`
-  excludes `docs/datasheets/` and `*.pdf`. Check `cargo package --list` when the exclude
-  list changes.
+- The Terabee datasheets in `docs/datasheets/` must never be published. They sit outside
+  every crate directory under `crates/`. Check `cargo package --list -p <crate>` when a crate
+  adds symlinks or `include` entries.

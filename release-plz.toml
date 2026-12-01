@@ -49,3 +49,9 @@ commit_parsers = [
 # [[package]]
 # name = "internal-helpers"
 # release = false                   # never released (also set publish = false in its Cargo.toml)
+
+# The driver keeps the plain vX.Y.Z tags of its first release; other crates get
+# <crate>-vX.Y.Z (release-plz default with several public crates).
+[[package]]
+name = "teraranger-evo"
+git_tag_name = "v{{ version }}"

@@ -1,0 +1,28 @@
+[package]
+name = "teraranger-evo"
+version = "0.1.0"
+description = "no_std drivers for the Terabee TeraRanger Evo Mini and Evo 64px time-of-flight sensors"
+keywords = ["teraranger", "terabee", "tof", "embedded", "no-std"]
+categories = ["embedded", "hardware-support", "no-std"]
+readme = "README.md"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--html-in-header", "docs/mermaid.html"]
+
+[dependencies]
+embedded-hal.workspace = true
+embedded-io.workspace = true
+
+[dev-dependencies]
+embedded-io-adapters = { version = "0.7.0", features = ["std"] }
+proptest = "1.12.0"
+ratatui = "0.30.2"
+serialport = { version = "4.10.1", default-features = false }
+
+[lints]
+workspace = true
