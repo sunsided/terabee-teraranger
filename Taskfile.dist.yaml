@@ -2,6 +2,12 @@
 # Keep `ci` in sync with .github/workflows/ci.yml: same checks, same flags.
 version: '3'
 
+includes:
+  fuzz:
+    taskfile: fuzz/Taskfile.dist.yaml
+    dir: fuzz
+    optional: true
+
 vars:
   # Prefer cargo-nextest when installed; fall back to cargo test.
   NEXTEST:
@@ -28,9 +34,10 @@ tasks:
     silent: true
 
   build:
-    desc: Build all targets (library, examples, tests)
+    desc: Build all targets (library, examples, tests), then the fuzz targets
     cmds:
       - cargo build --workspace --all-targets --all-features {{.CLI_ARGS}}
+      - task: fuzz:build
 
   build:embedded:
     desc: Build the library for {{.EMBEDDED_TARGET}} to prove it is no_std
@@ -67,6 +74,15 @@ tasks:
     aliases: [format]
     cmds:
       - cargo fmt --all
+      - task: fuzz:fmt
+
+  test:prop:
+    desc: Run property tests with a high case count (PROPTEST_CASES, default 10000)
+    env:
+      PROPTEST_CASES: '{{.PROPTEST_CASES | default "10000"}}'
+    cmds:
+      # A nested `task` process inherits env; `task: test` would not.
+      - task test
 
   fmt:check:
     desc: Check formatting without modifying files
@@ -234,9 +250,12 @@ tasks:
       - task: build:embedded
       - task: deny
       - task: msrv
+      - task: fuzz:build
+      - task: fuzz:lint
 
   clean:
-    desc: Remove build output
+    desc: Remove build output, including fuzz builds (keeps fuzz corpora and crash artifacts)
     cmds:
       - cargo clean
+      - task: fuzz:clean
       - rm -f lcov.info

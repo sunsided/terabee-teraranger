@@ -34,6 +34,10 @@ pub(crate) fn crc32_mpeg2(data: &[u8]) -> u32 {
 
 #[cfg(test)]
 mod tests {
+    extern crate std;
+
+    use proptest::prelude::*;
+
     use super::{crc8, crc32_mpeg2};
 
     /// Standard check input of the CRC catalogue.
@@ -47,5 +51,25 @@ mod tests {
     #[test]
     fn crc32_matches_mpeg2_check_value() {
         assert_eq!(crc32_mpeg2(CHECK_INPUT), 0x0376_E6E7);
+    }
+
+    proptest! {
+        /// Appending the CRC-8 to any message gives a zero residue.
+        #[test]
+        fn crc8_residue_is_zero(data in proptest::collection::vec(any::<u8>(), 0..256)) {
+            let mut framed = data.clone();
+            framed.push(crc8(&data));
+
+            prop_assert_eq!(crc8(&framed), 0);
+        }
+
+        /// Appending the big-endian CRC-32/MPEG-2 to any message gives a zero residue.
+        #[test]
+        fn crc32_residue_is_zero(data in proptest::collection::vec(any::<u8>(), 0..512)) {
+            let mut framed = data.clone();
+            framed.extend(crc32_mpeg2(&data).to_be_bytes());
+
+            prop_assert_eq!(crc32_mpeg2(&framed), 0);
+        }
     }
 }

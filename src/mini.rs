@@ -312,6 +312,8 @@ mod tests {
 
     use std::vec::Vec;
 
+    use proptest::prelude::*;
+
     use super::{ACK_HEADER, BINARY_MODE, Config, EvoMini, PixelMode, RangeMode};
     use crate::{
         Reading,
@@ -416,5 +418,33 @@ mod tests {
         assert_eq!(Config::default().update_rate_hz(), 20);
         assert_eq!(quad_long.max_range_mm(), 1650);
         assert_eq!(quad_long.accuracy_mm(), 30);
+    }
+
+    proptest! {
+        /// A frame after noise without header bytes decodes to exactly the encoded values.
+        #[test]
+        fn frame_survives_noise_prefix(
+            pixel_mode in proptest::sample::select(&[PixelMode::Single, PixelMode::Dual, PixelMode::Quad][..]),
+            raw in proptest::collection::vec(any::<u16>(), 4),
+            noise in proptest::collection::vec(any::<u8>().prop_filter("no frame header", |&b| b != 0x54), 0..64),
+        ) {
+            let raw = &raw[..pixel_mode.pixel_count()];
+            let mut rx = Vec::new();
+            for _ in 0..3 {
+                rx.extend_from_slice(&ack(ACK_HEADER, 0x00, 0));
+            }
+            rx.extend(noise);
+            rx.extend(frame(raw));
+            let config = Config {
+                pixel_mode,
+                ..Config::default()
+            };
+
+            let mut sensor = EvoMini::new(MockIo::new(&rx), config).expect("mock sends 3 ACKs");
+            let decoded = sensor.read().expect("mock sends one valid frame");
+
+            let expected: Vec<Reading> = raw.iter().map(|&r| Reading::from_raw(r, 0xFFFF)).collect();
+            prop_assert_eq!(decoded.readings(), &expected[..]);
+        }
     }
 }
