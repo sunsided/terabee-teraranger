@@ -46,6 +46,10 @@ what a change needs before a merge.
 - `clippy::pedantic` must pass. If a lint is wrong in one place, put
   `#[expect(lint, reason = "...")]` on that item. Never use `#[allow]`.
 - Do not use unsafe code unless the crate explicitly documents why it needs it.
+- The crate uses the **High-assurance** lint profile, because it parses bytes from a serial
+  line. Clippy denies `unwrap`, `panic!`, unchecked indexing, implicit overflow and `as`
+  casts outside tests. An `expect` states the invariant that makes it safe. Every frame
+  decoder has a fuzz target in `fuzz/` and a property test.
 - Do not use lossy `as` casts. Do not leave overflow to the build profile. On paths that
   external input can reach, do not panic. Return errors instead.
 - README and doc links use absolute URLs, because crates.io renders READMEs outside GitHub.
