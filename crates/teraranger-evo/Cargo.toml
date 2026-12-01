@@ -1,6 +1,6 @@
 [package]
 name = "teraranger-evo"
-version = "0.1.0"
+version = "0.2.0"
 description = "no_std drivers for the Terabee TeraRanger Evo Mini, single-pixel Evo and Evo 64px time-of-flight sensors"
 keywords = ["teraranger", "terabee", "tof", "embedded", "no-std"]
 categories = ["embedded", "hardware-support", "no-std"]
