@@ -16,6 +16,20 @@ infrared time-of-flight distance sensors. The crate is `teraranger-evo`; see
 
 The project started as the identification of an unknown USB device.
 
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+
+- [Identifying the sensor](#identifying-the-sensor)
+  - [How it was identified](#how-it-was-identified)
+- [About the sensor](#about-the-sensor)
+- [Rust driver: `teraranger-evo`](#rust-driver-teraranger-evo)
+  - [Examples](#examples)
+  - [Interfaces and direct connection](#interfaces-and-direct-connection)
+  - [Serial port access on Linux](#serial-port-access-on-linux)
+- [License](#license)
+
+<!-- END doctoc -->
+
 ## Identifying the sensor
 
 The device is a **Terabee TeraRanger Evo Mini**, an infrared time-of-flight
