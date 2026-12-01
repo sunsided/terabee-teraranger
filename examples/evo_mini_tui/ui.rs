@@ -45,6 +45,19 @@ pub fn draw(frame: &mut Frame, app: &App, now: Instant) {
     frame.render_widget(info_panel(app, now), info);
 }
 
+/// Returns the label of pixel `index` (zero-based) as the sensor manual names it: `#1`, `#2`, ...
+fn pixel_label(index: usize) -> String {
+    format!("#{}", index.saturating_add(1))
+}
+
+/// Returns `value * numerator / denominator`, saturating, or 0 for a zero denominator.
+fn scale(value: usize, numerator: usize, denominator: usize) -> usize {
+    value
+        .saturating_mul(numerator)
+        .checked_div(denominator)
+        .unwrap_or(0)
+}
+
 /// Returns the color of pixel `index`.
 fn pixel_color(index: usize) -> Color {
     PIXEL_COLORS.get(index).copied().unwrap_or(Color::White)

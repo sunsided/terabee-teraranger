@@ -51,13 +51,12 @@ impl<const N: usize> FrameSync<N> {
             return None;
         }
 
-        self.buf[self.len] = byte;
-        self.len += 1;
+        self.append(byte);
         if self.len < self.frame_len {
             return None;
         }
 
-        let frame = decode(&self.buf[..self.frame_len]);
+        let frame = decode(self.candidate());
         if frame.is_some() {
             self.len = 0;
         } else {
@@ -67,15 +66,46 @@ impl<const N: usize> FrameSync<N> {
         frame
     }
 
+    /// Appends `byte` to the candidate.
+    ///
+    /// The caller checks that the candidate is not yet complete.
+    fn append(&mut self, byte: u8) {
+        let slot = self
+            .buf
+            .get_mut(self.len)
+            .expect("len < frame_len <= N between calls to push()");
+        *slot = byte;
+        self.len = self
+            .len
+            .checked_add(1)
+            .expect("len < N, so len + 1 does not overflow");
+    }
+
+    /// Returns the complete candidate frame.
+    fn candidate(&self) -> &[u8] {
+        self.buf
+            .get(..self.frame_len)
+            .expect("frame_len <= N: checked in new()")
+    }
+
     /// Drops the first byte and moves the buffer to the next header byte.
     fn resync(&mut self) {
-        let next = self.buf[1..self.len]
+        let candidate = self
+            .buf
+            .get(..self.len)
+            .expect("len == frame_len <= N: called with a full candidate");
+        let next = candidate
             .iter()
-            .position(|&b| b == self.header)
-            .map_or(self.len, |i| i + 1);
+            .enumerate()
+            .skip(1)
+            .find(|&(_, &b)| b == self.header)
+            .map_or(self.len, |(index, _)| index);
 
         self.buf.copy_within(next..self.len, 0);
-        self.len -= next;
+        self.len = self
+            .len
+            .checked_sub(next)
+            .expect("next <= len: find() searches inside the candidate");
     }
 }
 

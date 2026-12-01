@@ -307,6 +307,8 @@ mod tests {
 
     use std::vec::Vec;
 
+    use proptest::prelude::*;
+
     use super::{
         ACK_HEADER, CRC_LEN, Config, EvoPx64, FULL_FRAME_LEN, Interface, MeasurementMode,
         OutputMode, PIXELS, START_OUTPUT, STOP_OUTPUT, has_valid_crc,
@@ -332,9 +334,9 @@ mod tests {
         bytes.resize(FULL_FRAME_LEN - CRC_LEN - 1, 0x80);
         let crc = crc32_mpeg2(&bytes);
         bytes.extend(
-            (0..CRC_LEN)
-                .rev()
-                .map(|i| u8::try_from((crc >> (4 * i)) & 0x0F).expect("nibble fits u8")),
+            crc.to_be_bytes()
+                .into_iter()
+                .flat_map(|byte| [byte >> 4, byte & 0x0F]),
         );
         bytes.push(b'\n');
         bytes
@@ -401,5 +403,30 @@ mod tests {
         let mut sent = OutputMode::DistanceAndAmbient.command().to_vec();
         sent.extend(MeasurementMode::CloseRange.command());
         assert_eq!(io.tx, sent);
+    }
+
+    proptest! {
+        /// A frame after noise without header bytes decodes to exactly the encoded values.
+        #[test]
+        fn frame_survives_noise_prefix(
+            distances in proptest::collection::vec(0..=0x3FFF_u16, PIXELS),
+            ambient in proptest::collection::vec(0..=0x3FFF_u16, PIXELS),
+            noise in proptest::collection::vec(any::<u8>().prop_filter("no frame header", |&b| b != 0x11), 0..300),
+        ) {
+            let distances: [u16; PIXELS] = distances.try_into().expect("strategy yields 64 values");
+            let ambient: [u16; PIXELS] = ambient.try_into().expect("strategy yields 64 values");
+            let mut rx = Vec::new();
+            for _ in 0..4 {
+                rx.extend_from_slice(&ack(ACK_HEADER, 0x00, 0));
+            }
+            rx.extend(noise);
+            rx.extend(full_frame(&distances, &ambient));
+
+            let mut sensor = EvoPx64::new(MockIo::new(&rx), Config::default()).expect("mock sends 4 ACKs");
+            let frame = sensor.read().expect("mock sends one valid frame");
+
+            prop_assert_eq!(frame.distances(), &distances.map(|d| Reading::from_raw(d, 0x3FFF)));
+            prop_assert_eq!(frame.ambient(), Some(&ambient));
+        }
     }
 }

@@ -52,8 +52,14 @@ impl<IO: Read + Write> Link<IO> {
             self.fill()?;
         }
 
-        let byte = self.rx[self.start];
-        self.start += 1;
+        let byte = *self
+            .rx
+            .get(self.start)
+            .expect("start < end <= RX_BUFFER_LEN: fill() refills an empty buffer above");
+        self.start = self
+            .start
+            .checked_add(1)
+            .expect("start < RX_BUFFER_LEN, so start + 1 does not overflow");
 
         Ok(byte)
     }

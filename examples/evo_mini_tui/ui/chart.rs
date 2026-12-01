@@ -10,7 +10,7 @@ use ratatui::{
     widgets::{Axis, Block, Chart, Dataset, GraphType},
 };
 
-use super::pixel_color;
+use super::{pixel_color, pixel_label};
 use crate::{App, history::CHART_WINDOW};
 
 /// Draws the history chart.
@@ -25,7 +25,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, now: Instant) {
         .enumerate()
         .map(|(index, points)| {
             Dataset::default()
-                .name(format!("#{}", index + 1))
+                .name(pixel_label(index))
                 .marker(Marker::Braille)
                 .graph_type(GraphType::Line)
                 .style(Style::new().fg(pixel_color(index)))

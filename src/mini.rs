@@ -89,7 +89,11 @@ impl PixelMode {
 
     /// Returns the frame length in bytes: header, 2 bytes per pixel, CRC-8.
     const fn frame_len(self) -> usize {
-        2 * self.pixel_count() + 2
+        match self {
+            Self::Single => 4,
+            Self::Dual => 6,
+            Self::Quad => 10,
+        }
     }
 
     /// Returns the command that selects this mode.
@@ -187,9 +191,16 @@ impl Frame {
     ///
     /// The order is the sensor output order. [`PixelMode`] gives the position of each pixel
     /// (Evo Mini user manual, figure 15).
+    ///
+    /// # Panics
+    ///
+    /// Never in practice: `decode()` sets the pixel count to at most 4. A panic here means a
+    /// bug in the decoder, not bad sensor data.
     #[must_use]
     pub fn readings(&self) -> &[Reading] {
-        &self.readings[..self.len]
+        self.readings
+            .get(..self.len)
+            .expect("len <= MAX_PIXELS: decode() counts at most MAX_PIXELS pixels")
     }
 }
 
@@ -290,20 +301,16 @@ fn decode(bytes: &[u8]) -> Option<Frame> {
         return None;
     }
 
-    let mut frame = Frame {
-        readings: [Reading::Invalid; MAX_PIXELS],
-        len: 0,
-    };
-    for (slot, pair) in frame
-        .readings
-        .iter_mut()
-        .zip(body.get(1..)?.as_chunks::<2>().0)
-    {
-        *slot = Reading::from_raw(u16::from_be_bytes([pair[0], pair[1]]), TOO_FAR);
-        frame.len += 1;
+    let pairs = body.get(1..)?.as_chunks::<2>().0;
+    let mut readings = [Reading::Invalid; MAX_PIXELS];
+    for (slot, &pair) in readings.iter_mut().zip(pairs) {
+        *slot = Reading::from_raw(u16::from_be_bytes(pair), TOO_FAR);
     }
 
-    Some(frame)
+    Some(Frame {
+        readings,
+        len: pairs.len().min(MAX_PIXELS),
+    })
 }
 
 #[cfg(test)]
@@ -311,6 +318,8 @@ mod tests {
     extern crate std;
 
     use std::vec::Vec;
+
+    use proptest::prelude::*;
 
     use super::{ACK_HEADER, BINARY_MODE, Config, EvoMini, PixelMode, RangeMode};
     use crate::{
@@ -416,5 +425,33 @@ mod tests {
         assert_eq!(Config::default().update_rate_hz(), 20);
         assert_eq!(quad_long.max_range_mm(), 1650);
         assert_eq!(quad_long.accuracy_mm(), 30);
+    }
+
+    proptest! {
+        /// A frame after noise without header bytes decodes to exactly the encoded values.
+        #[test]
+        fn frame_survives_noise_prefix(
+            pixel_mode in proptest::sample::select(&[PixelMode::Single, PixelMode::Dual, PixelMode::Quad][..]),
+            raw in proptest::collection::vec(any::<u16>(), 4),
+            noise in proptest::collection::vec(any::<u8>().prop_filter("no frame header", |&b| b != 0x54), 0..64),
+        ) {
+            let raw = &raw[..pixel_mode.pixel_count()];
+            let mut rx = Vec::new();
+            for _ in 0..3 {
+                rx.extend_from_slice(&ack(ACK_HEADER, 0x00, 0));
+            }
+            rx.extend(noise);
+            rx.extend(frame(raw));
+            let config = Config {
+                pixel_mode,
+                ..Config::default()
+            };
+
+            let mut sensor = EvoMini::new(MockIo::new(&rx), config).expect("mock sends 3 ACKs");
+            let decoded = sensor.read().expect("mock sends one valid frame");
+
+            let expected: Vec<Reading> = raw.iter().map(|&r| Reading::from_raw(r, 0xFFFF)).collect();
+            prop_assert_eq!(decoded.readings(), &expected[..]);
+        }
     }
 }

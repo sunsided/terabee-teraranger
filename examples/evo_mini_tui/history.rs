@@ -62,7 +62,7 @@ impl History {
         let (first, last) = (recent.first()?, recent.last()?);
         let span = last.duration_since(*first).as_secs_f64();
 
-        (span > 0.0).then(|| count(recent.len() - 1) / span)
+        (span > 0.0).then(|| count(recent.len().saturating_sub(1)) / span)
     }
 
     /// Returns the statistics of pixel `index` over the statistics window.
@@ -130,5 +130,5 @@ fn std_dev(values: &[f64]) -> Option<f64> {
     let n = values.len();
     let sum_sq: f64 = values.iter().map(|v| (v - mean).powi(2)).sum();
 
-    (n > 1).then(|| (sum_sq / count(n - 1)).sqrt())
+    (n > 1).then(|| (sum_sq / count(n.saturating_sub(1))).sqrt())
 }

@@ -1,0 +1,22 @@
+version = 1
+
+# Default: everything under the project license expression.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Markus Mayer"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
+
+# Examples are public domain so readers can copy them freely.
+[[annotations]]
+path = "examples/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Markus Mayer"
+SPDX-License-Identifier = "CC0-1.0"
+
+# Third-party datasheets: Terabee keeps all rights; see docs/datasheets/README.md.
+[[annotations]]
+path = "docs/datasheets/*.pdf"
+precedence = "override"
+SPDX-FileCopyrightText = "2017-2019 Terabee"
+SPDX-License-Identifier = "LicenseRef-Terabee-AllRightsReserved"

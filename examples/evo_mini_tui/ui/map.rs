@@ -9,7 +9,7 @@ use ratatui::{
 };
 use teraranger_evo::{Reading, mini::PixelMode};
 
-use super::pixel_color;
+use super::{pixel_color, pixel_label};
 use crate::App;
 
 /// Color for the nearest distance.
@@ -59,7 +59,7 @@ fn draw_cell(frame: &mut Frame, area: Rect, index: usize, reading: Option<Readin
         Some(Reading::Invalid) => (Color::Black, "no measurement".into()),
         None => (Color::Black, "waiting".into()),
     };
-    let label = Line::from(format!("#{}", index + 1))
+    let label = Line::from(pixel_label(index))
         .style(Style::new().fg(pixel_color(index)).bg(Color::Black).bold())
         .centered();
     let value = Line::from(text).bold().centered();
@@ -79,11 +79,14 @@ fn draw_cell(frame: &mut Frame, area: Rect, index: usize, reading: Option<Readin
 
 /// Returns the gradient color for `mm` over `0..=max_mm`: red, then yellow, then blue.
 fn distance_color(mm: u16, max_mm: u16) -> Color {
-    let permille = i32::from(mm.min(max_mm)) * 1000 / i32::from(max_mm.max(1));
+    let permille = i32::from(mm.min(max_mm))
+        .saturating_mul(1000)
+        .checked_div(i32::from(max_mm))
+        .unwrap_or(0);
     let (from, to, t) = if permille < 500 {
-        (NEAR, MIDDLE, permille * 2)
+        (NEAR, MIDDLE, permille.saturating_mul(2))
     } else {
-        (MIDDLE, FAR, (permille - 500) * 2)
+        (MIDDLE, FAR, permille.saturating_sub(500).saturating_mul(2))
     };
 
     Color::Rgb(
@@ -95,5 +98,7 @@ fn distance_color(mm: u16, max_mm: u16) -> Color {
 
 /// Interpolates one color channel. `t` is in permille, `0..=1000`.
 fn lerp(from: i32, to: i32, t: i32) -> u8 {
-    u8::try_from((from + (to - from) * t / 1000).clamp(0, 255)).unwrap_or(u8::MAX)
+    let step = to.saturating_sub(from).saturating_mul(t) / 1000;
+
+    u8::try_from(from.saturating_add(step).clamp(0, 255)).unwrap_or(u8::MAX)
 }
