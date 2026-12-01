@@ -1,15 +1,15 @@
 //! Driver for the I2C interface of the TeraRanger Evo Mini.
 //!
-//! The I2C interface uses 3.3 V logic at up to 400 kHz. It supports only the 1 pixel modes
-//! (Terabee specification sheet). The sensor measures continuously. A read gives the latest
-//! measurement.
+//! The I2C interface uses 3.3 V logic at up to 400 kHz. It supports only the 1 pixel mode, in
+//! short and long range. The sensor has 10 kΩ pull-up resistors on SDA and SCL: do not add more
+//! on the same bus. The sensor measures continuously. A read gives the latest measurement.
 //!
-//! The protocol comes from the I2C section of the single-pixel TeraRanger Evo user manual
-//! (firmware 1.0.0). The Evo Mini user manual was not available. This driver is not yet tested
+//! The protocol comes from section 6 of the Evo Mini user manual. This driver is not yet tested
 //! on a real sensor.
 
 use embedded_hal::{delay::DelayNs, i2c::I2c};
 
+use super::RangeMode;
 use crate::{Error, Reading, crc::crc8};
 
 /// Factory default 7-bit I2C address of the sensor.
@@ -18,8 +18,14 @@ pub const DEFAULT_ADDRESS: u8 = 0x31;
 /// Command: start a distance reading. The response has 3 bytes.
 const TRIGGER_READING: u8 = 0x00;
 
-/// Command: identify the device. The response has 1 byte.
+/// Command: identify the device. The response has 1 byte, [`WHO_AM_I_VALUE`].
 const WHO_AM_I: u8 = 0x01;
+
+/// Response of an Evo Mini to `WHO_AM_I`.
+pub const WHO_AM_I_VALUE: u8 = 0xA1;
+
+/// Command: change the range mode. The mode code follows as the second byte.
+const CHANGE_MODE: u8 = 0x02;
 
 /// Command: change the I2C address. The new address follows as the second byte.
 const CHANGE_BASE_ADDR: u8 = 0xA2;
@@ -74,7 +80,7 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
 
     /// Reads the identification byte of the device.
     ///
-    /// The single-pixel Evo sends `0xA1`. The value for the Evo Mini is not documented.
+    /// An Evo Mini sends [`WHO_AM_I_VALUE`].
     ///
     /// # Errors
     ///
@@ -90,6 +96,20 @@ impl<I2C: I2c> EvoMiniI2c<I2C> {
             .map_err(Error::Io)?;
 
         Ok(response[0])
+    }
+
+    /// Changes the range mode.
+    ///
+    /// The sensor returns to [`RangeMode::Long`] at power on.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Io`] if the I2C transfer fails.
+    pub fn set_range_mode(&mut self, range_mode: RangeMode) -> Result<(), Error<I2C::Error>> {
+        let code = range_mode.command()[2];
+        self.i2c
+            .write(self.address, &[CHANGE_MODE, code])
+            .map_err(Error::Io)
     }
 
     /// Changes the I2C address of the sensor to the 7-bit `address`.
@@ -146,6 +166,7 @@ mod tests {
     use embedded_hal::i2c::{ErrorKind, ErrorType, I2c, Operation};
 
     use super::{DEFAULT_ADDRESS, EvoMiniI2c};
+    use crate::mini::RangeMode;
     use crate::{Error, Reading, crc::crc8};
 
     /// I2C bus mock. It records writes and answers reads from a queue.
@@ -219,6 +240,18 @@ mod tests {
         let mut sensor = EvoMiniI2c::new(bus, DEFAULT_ADDRESS);
 
         assert_eq!(sensor.read(&mut NoDelay), Err(Error::Checksum));
+    }
+
+    #[test]
+    fn set_range_mode_sends_mode_code() {
+        let mut sensor = EvoMiniI2c::new(MockI2c::default(), DEFAULT_ADDRESS);
+
+        assert_eq!(sensor.set_range_mode(RangeMode::Short), Ok(()));
+        assert_eq!(sensor.set_range_mode(RangeMode::Long), Ok(()));
+        assert_eq!(
+            sensor.release().writes,
+            [(0x31, std::vec![0x02, 0x01]), (0x31, std::vec![0x02, 0x03])]
+        );
     }
 
     #[test]

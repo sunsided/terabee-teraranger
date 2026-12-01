@@ -70,9 +70,9 @@ pub enum PixelMode {
     /// One pixel for the full field of view.
     #[default]
     Single,
-    /// Two pixels side by side.
+    /// Two pixels side by side: `#1` left, `#2` right, seen from behind the sensor.
     Dual,
-    /// Four pixels in a 2x2 grid.
+    /// Four pixels in a 2x2 grid: `#1 #2` above `#3 #4`, seen from behind the sensor.
     Quad,
 }
 
@@ -185,7 +185,8 @@ pub struct Frame {
 impl Frame {
     /// Returns the pixel values.
     ///
-    /// In [`PixelMode::Quad`] the order is the order of the sensor output.
+    /// The order is the sensor output order. [`PixelMode`] gives the position of each pixel
+    /// (Evo Mini user manual, figure 15).
     #[must_use]
     pub fn readings(&self) -> &[Reading] {
         &self.readings[..self.len]

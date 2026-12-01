@@ -37,8 +37,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App) {
 
 /// Splits `area` into the pixel cells of `mode`, in sensor output order.
 ///
-/// The 2x2 order (`#1 #2` above `#3 #4`) is an assumption. Cover one quarter of the sensor to
-/// check it.
+/// The layout is the view from behind the sensor (Evo Mini user manual, figure 15).
 fn cells(mode: PixelMode, area: Rect) -> Vec<Rect> {
     let halves = |r: Rect| -> [Rect; 2] { Layout::horizontal([Constraint::Fill(1); 2]).areas(r) };
     match mode {
